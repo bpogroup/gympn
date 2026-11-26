@@ -6,9 +6,12 @@ finished day is appended to results/planner_heldout_<env>_n<N>.jsonl at once,
 so the run resumes where it stopped.
 
 usage: python scripts/planner_heldout.py env=bpic15|insurer [N=1] [workers=8] [postpone=component]
-                                         [anchors=<eval_anchors.json>]
+                                         [anchors=<eval_anchors.json>] [base=<policy.pth> name=<tag>]
 anchors: normalize with these held-out anchors (e.g. those of the DCL run on
 the same env), so the planner and the networks share one scale.
+base: the lookahead improves this network instead of the heuristic (the env is
+then the one of run_pi merge=1 clocknode=1; the rule "heuristic" is the network
+played greedily); the days go to planner_heldout_<env>_n<N>_<name>.jsonl.
 """
 import json
 import os
@@ -28,7 +31,9 @@ opts = dict(a.split("=", 1) for a in sys.argv[1:] if "=" in a)
 ENV, N = opts.get("env", "bpic15"), int(opts.get("N", 1))
 WORKERS = int(opts.get("workers", 8))
 POSTPONE = opts.get("postpone", "0") == "component"
-OUT = SUITE / "results" / f"planner_heldout_{ENV}_n{N}{'_ppc' if POSTPONE else ''}.jsonl"
+BASEP, TAG = opts.get("base"), opts.get("name")
+assert (BASEP is None) == (TAG is None), "base= and name= go together"
+OUT = SUITE / "results" / f"planner_heldout_{ENV}_n{N}{'_ppc' if POSTPONE else ''}{'_' + TAG if TAG else ''}.jsonl"
 BASE, DAYS = 888_000, 100
 RULES = {"heuristic": None, "sh32": dict(sh_budget=32),
          "u8t32": dict(rollouts=8, test=32, min_t=2.0, margin=0.5)}   # uniform 8 per option, paired test of 32
@@ -45,15 +50,21 @@ def _setup():
         if POSTPONE:                   # postpone=component: the waiting heuristic is the base
             from insurer_env import INSURER_WAIT_HEURISTICS
             H = {**H, **INSURER_WAIT_HEURISTICS}
+    if BASEP:
+        env = make_env(B[ENV], N, 20, POSTPONE, 'component', flat_obs=True, global_view='edges',
+                       marking_certificate=True)
+        env.pn.merge_options = env.frozen_pn.merge_options = True
+        env.pn.clock_node = env.frozen_pn.clock_node = True
+        return env, H[ENV], rs
     return make_env(B[ENV], N, 20, POSTPONE, 'component', marking_certificate=True), H[ENV], rs
 
 
 def day(task):
     name, i = task
     torch.set_num_threads(1)
-    from gympn.policy_iteration import RolloutPlanner, HeuristicBase
+    from gympn.policy_iteration import RolloutPlanner, HeuristicBase, NetworkBase
     env, heur, resample = _setup()
-    base = HeuristicBase(heur)
+    base = NetworkBase(torch.load(BASEP, weights_only=False).eval()) if BASEP else HeuristicBase(heur)
     pl = None
     if RULES[name] is not None:
         kw = dict(RULES[name]); kw.setdefault("rollouts", 8)

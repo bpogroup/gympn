@@ -94,6 +94,7 @@ CLOCK = None                   # clock=node|token: time of day in the observatio
 MERGE = False                  # merge=1: one action node per option (*_mrg)
 VINE, VROL, VW = 0.0, 8, 1.0   # vine=p vrol=R vw=w: paired-rollout option values (*_vine<p>r<R>w<w>)
 ENT = None                     # ent=x: entropy bonus override (*_ent<x>)
+MAXIN = 32                     # maxin=w: widest node-feature vector the networks accept (the insurer has 6 N: maxin=48 at N=8)
 CRITIC_MASK = False            # critic_mask=1: view=full critic attention also stays inside components (*_cm)
 
 for _a in sys.argv[1:]:
@@ -141,6 +142,8 @@ for _a in sys.argv[1:]:
         if _v not in ("local", "full"):
             raise SystemExit(f"view must be local or full, got {_v!r}")
         VIEW = _v
+    elif _a.startswith("maxin="):
+        MAXIN = int(_a.split("=", 1)[1])
     elif _a.startswith("gpu="):
         GPU = _a.split("=", 1)[1] in ("1", "true", "True")
     elif _a.startswith("critic_mask="):
@@ -255,6 +258,8 @@ def _args(method, seed, cfg, logdir):
         if NET != "aepn":
             raise SystemExit("view=full needs net=aepn (global attention is built into AEPNStack)")
         net_kw["encoder_kwargs"] = {**net_kw.get("encoder_kwargs", {}), "global_attn": True, "count_aggr": True}
+    if MAXIN != 32:
+        net_kw["encoder_kwargs"] = {**net_kw.get("encoder_kwargs", {}), "max_in_features": MAXIN}
     a["policy_kwargs"] = dict(net_kw)
     a["value_kwargs"] = dict(net_kw)
     if CRITIC_MASK:
@@ -313,11 +318,15 @@ def train_cell(method, seed, cfg, logdir, baselines):
         env.training_run(length=LENGTH, args_dict=args)
     finally:
         sys.argv = saved
+    t1 = time.time()
     m = extract_metrics(getattr(env, "training_history", {}) or {}, EPOCHS, TEST_FREQ)
     m["heldout"] = _heldout_scores(method, logdir, f"{method}__s{seed}")
     m.update({"env": ENV, "N": N, "method": method, "seed": seed,
               "epochs": EPOCHS, "episodes": EPISODES, "eval_seed": EVAL_SEED,
               "baselines": baselines, "minutes": (time.time() - t0) / 60.0,
+              # training alone (epochs with their tests); the held-out scoring of the two
+              # checkpoints is a one-off per cell, which the cost probes leave out
+              "train_minutes": (t1 - t0) / 60.0, "heldout_minutes": (time.time() - t1) / 60.0,
               "update_device": "cuda" if GPU else "cpu",
               "machine": machine_info(workers=WORKERS, threads=torch.get_num_threads())})
     return m

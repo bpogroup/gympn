@@ -27,8 +27,12 @@ def bpm(pattern, method):
 
 
 def pi(pattern, exclude=("_rn_",)):
+    """Seeds of the first collection: the component-local loss on DCL's data (_rn_) and the
+    further collections (_cset<k>, Table 5) are excluded."""
     out = []
     for d in sorted(glob.glob(str(R / pattern))):
+        if "cset" in d:
+            continue
         for f in sorted(Path(d).glob("summary_tau0.25*.json")):
             if not any(x in f.name for x in exclude):
                 out.append(json.loads(f.read_text())["heldout_norm_final"])
@@ -39,7 +43,8 @@ BP = "pi_bpic15_n1_R8_d40_mc_fair_mrg_clkn_sh32"
 ROUNDS = json.loads((R / "snellius_bpic15_rounds.json").read_text())["rounds"]   # ten collections, paper anchors
 
 
-INS_ANCHORS = {1: ((39.84, 54.35), (40.03, 54.35)), 2: ((81.45, 108.36), (80.67, 108.36))}   # (run, paper)
+INS_ANCHORS = {1: ((39.84, 54.35), (40.03, 54.35)), 2: ((81.45, 108.36), (80.67, 108.36)),
+               4: ((163.12, 216.44), (161.95, 216.44))}   # (run, paper)
 
 
 def renorm_ins(n, x):
@@ -56,14 +61,20 @@ def renorm(x):
 ROWS = {
     "Insurer, 1 region": {
         "PPO": bpm("bpm_insurer_n1_ep150*clkn_mrg", "ppo"), "NF-PPO": bpm("bpm_insurer_n1_ep150*clkn_mrg", "nfgae"),
-        "Lookahead": float(renorm_ins(1, 1.1289)),
+        "Agents": bpm("bpm_insurer_n1_ep150*clkn_mrg_abfull", "agents"), "Lookahead": float(renorm_ins(1, 1.1289)),
         "DCL": renorm_ins(1, pi("pi_insurer_n1_R8_d40_mc_fair_mrg_clkn_sh32")),
         "NF-DCL": renorm_ins(1, pi("pi_insurer_n1_R8_d40_mc_fair_mrg_clkn_sh32_cf*"))},
     "Insurer, 2 regions": {
         "PPO": bpm("bpm_insurer_n2_ep150*clkn_mrg", "ppo"), "NF-PPO": bpm("bpm_insurer_n2_ep150*clkn_mrg", "nfgae"),
-        "Lookahead": float(renorm_ins(2, 1.1215)),
+        "Agents": bpm("bpm_insurer_n2_ep150*clkn_mrg_abfull", "agents"), "Lookahead": float(renorm_ins(2, 1.1215)),
         "DCL": renorm_ins(2, pi("pi_insurer_n2_R8_d40_mc_fair_mrg_clkn_sh32")),
         "NF-DCL": renorm_ins(2, pi("pi_insurer_n2_R8_d40_mc_fair_mrg_clkn_sh32_cf*"))},
+    "Insurer, 4 regions": {
+        "PPO": bpm("bpm_insurer_n4_ep150*clkn_mrg", "ppo"), "NF-PPO": bpm("bpm_insurer_n4_ep150*clkn_mrg", "nfgae"),
+        "Agents": bpm("bpm_insurer_n4_ep150*clkn_mrg_abfull", "agents"),
+        "Lookahead": float(renorm_ins(4, 1.1221)),
+        "DCL": renorm_ins(4, pi("pi_insurer_n4_R8_d40_mc_fair_mrg_clkn_sh32")),
+        "NF-DCL": renorm_ins(4, pi("pi_insurer_n4_R8_d40_mc_fair_mrg_clkn_sh32_cf*"))},
     "Allocation, 1 region": {
         "PPO": bpm("bpm_insurer_alloc_n1_ep150*clkn_mrg", "ppo"), "NF-PPO": bpm("bpm_insurer_alloc_n1_ep150*clkn_mrg", "nfgae"),
         "Agents": bpm("bpm_insurer_alloc_n1_ep150*clkn_mrg_abfull", "agents"), "Lookahead": 1.098,
@@ -96,6 +107,17 @@ for tag, name in [("ins1", "Insurer, 1 region"), ("ins2", "Insurer, 2 regions"),
             row[f"DCL, round {r}"] = np.array(d["dcl_final"]); row[f"NF-DCL, round {r}"] = np.array(d["nfdcl_final"])
         ROWS[f"Rounds: {name}"] = row
 ROWS["Rounds: Municipalities"] = {"Lookahead": 1.405, **{f"{m}, round {r}": np.array(ROUNDS[r][k]) for r in "123" for m, k in [("DCL", "dcl_final"), ("NF-DCL", "nfdcl_final")]}}
+
+# Table 3 reports DCL and NF-DCL after the last round where rounds were run (the insurer and
+# its variants: one seed on each of three further collections; the municipalities: ten
+# collections); the insurer with four regions has one round only.
+TABLE3_ROUND = "3"
+for tag, name in [("ins1", "Insurer, 1 region"), ("ins2", "Insurer, 2 regions"), ("alloc1", "Allocation, 1 region"),
+                  ("alloc2", "Allocation, 2 regions"), ("slow", "Slow mismatch, 1 region")]:
+    if tag in SR["benchmarks"] and TABLE3_ROUND in SR["benchmarks"][tag]:
+        d = SR["benchmarks"][tag][TABLE3_ROUND]
+        ROWS[name]["DCL"], ROWS[name]["NF-DCL"] = np.array(d["dcl_final"]), np.array(d["nfdcl_final"])
+ROWS["Municipalities"]["DCL"], ROWS["Municipalities"]["NF-DCL"] = np.array(ROUNDS[TABLE3_ROUND]["dcl_final"]), np.array(ROUNDS[TABLE3_ROUND]["nfdcl_final"])
 
 for row, methods in ROWS.items():
     means = {m: (v if np.isscalar(v) else float(np.mean(v))) for m, v in methods.items()}

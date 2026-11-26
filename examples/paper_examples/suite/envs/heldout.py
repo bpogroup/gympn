@@ -166,3 +166,42 @@ def score_component_policy(env, policy, base, days):
     finally:
         random.setstate(state[0]); np.random.set_state(state[1])
     return out
+
+
+def is_coupling(b, prefix="al_"):
+    """Whether binding b belongs to a transition that couples processes (the
+    allocation transitions of insurer_alloc and bpic15, al_*)."""
+    return str(getattr(b[2], '_id', '')).startswith(prefix)
+
+
+def score_policy_coupled(env, policy, heuristic, base, days):
+    """Greedy returns per day of a policy network that leaves the coupling
+    decisions to a heuristic (the per-process baseline, run_pi hc=1): while a
+    coupling binding is enabled (is_coupling), the heuristic chooses, else the
+    network. Same seeding as score_policy. The order in which components act
+    within an instant does not affect their futures (the certificate), so
+    letting the couplings go first changes nothing else."""
+    import torch
+    from gympn.solvers import HeuristicSolver
+    solver = HeuristicSolver(heuristic)
+    policy.eval()
+    out = []
+    state = (random.getstate(), np.random.get_state())
+    try:
+        for i in range(days):
+            random.seed(base + i)
+            np.random.seed((base + i) % (2 ** 32))
+            obs, done, info = env.reset(), False, {'pn_reward': 0}
+            while not done and env.pn.pn_actions:
+                B = env.pn.pn_actions
+                if any(is_coupling(b) for b in B):
+                    a = _index_of(B, solver.solve(env.pn.get_heuristic_observation(), B))
+                else:
+                    with torch.no_grad():
+                        p = policy(obs).reshape(-1)
+                    a = int(torch.argmax(p).item())
+                obs, _, done, _, info = env.step(a)
+            out.append(float(info['pn_reward']))
+    finally:
+        random.setstate(state[0]); np.random.set_state(state[1])
+    return out

@@ -6,6 +6,9 @@
 # chains run side by side, each with half of the cores. Round r > 1 labels with the
 # lookahead over the network of round r - 1 and starts training from it.
 #   sbatch --array=0-14 slurm/rounds.sbatch
+# More collections per benchmark: NC=<n> changes the layout to b = K / n, c = K % n + 1,
+# e.g. collections 4 to 10 of the five benchmarks:
+#   sbatch --export=ALL,NC=10 --array=3-9,13-19,23-29,33-39,43-49 slurm/rounds.sbatch
 # Results: results/snellius_rounds/<benchmark>_c<c>/{plain,cf}_r<r>.{log,json}
 #SBATCH -J gympn-rounds
 #SBATCH -p rome
@@ -15,7 +18,8 @@
 #SBATCH -o slurm/logs/%x-%A_%a.out
 source slurm/env.sh
 K=${SLURM_ARRAY_TASK_ID:-0}
-B=$((K / 3)); C=$((K % 3 + 1))
+NC=${NC:-3}
+B=$((K / NC)); C=$((K % NC + 1))
 H=$((W / 2))
 case $B in
   0) TAG=ins1;   ENV=insurer;       N=1; PP="";                  CF=40,40,40 ;;

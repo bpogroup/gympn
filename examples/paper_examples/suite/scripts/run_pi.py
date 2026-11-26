@@ -50,7 +50,8 @@ beat the leader by more than eps (or at rcap rollouts per option); setlab=1
 trains on the survivor set (set_class_nll) instead of the single choice;
 renorm=1: the loss renormalizes the class probabilities within the deciding
 component (distill(renorm=True)); cset=k: an independent collection, training
-days offset by 10 000 k (suffix _cset<k>);
+days offset by 10 000 k (suffix _cset<k>); maxin=w: the widest node-feature
+vector the network accepts (default 32; the insurer has 6 N, so maxin=48 at N=8);
 cf=n0,n1,...: component-factored collection (policy_iteration
 collect_component_decisions): component k of the episode (episode_components
 order, logged) is simulated alone on n_k training days, instead of DAYS whole
@@ -71,6 +72,16 @@ lookahead compares like any other option; on the variants where waiting pays
 (insurer_slow), the base policy is the waiting heuristic, and every arm, with
 or without postponement, is normalized with the same anchors (random without
 postponement, the waiting heuristic; heldout.wait_anchors_on).
+hc=1: the per-process baseline with a heuristic coupling (suffix _hc). The
+decisions that couple processes (the bindings of the allocation transitions,
+al_*) are taken by the env's heuristic, in the collection and in every
+evaluation, and are not labeled; the network learns the decisions of the
+processes only (use with cf= and dyn=1: every process continues alone once
+the heuristic has allocated).
+whole=1: DCL as published (suffix _whole). The lookahead compares all the
+enabled options, of every component, by rollouts and returns of the whole net
+(RolloutPlanner component=False), instead of the options of the deciding
+component by rollouts of that component; not with cf=.
 All of these add a suffix to the results directory.
 """
 import json
@@ -121,23 +132,27 @@ if POSTPONE not in ("0", "component"):
 POSTPONE = POSTPONE == "component"
 CSET = int(opts.get("cset", 0))
 TEST, MIN_T = int(opts.get("test", 0)), float(opts.get("min_t", 2.0))
+HC = opts.get("hc", "0") == "1"
+WHOLE = opts.get("whole", "0") == "1"
+MAXIN = int(opts.get("maxin", 32))   # widest node-feature vector the network accepts (insurer: 6 N, so maxin=48 at N=8)
 LENGTH, TRAIN_SEED = 20, 2_000_000 + 100_000 * (ROUND - 1) + 10_000 * CSET
 OUTDIR = SUITE / "results" / (f"pi_{ENV}_n{N}_R{R}_d{DAYS}_mc" + ("_ppc" if POSTPONE else "") + (f"_r{ROUND}" if ROUND > 1 else "")
                          + (f"_m{MARGIN:g}" if MARGIN else "") + ("_fair" if FAIR else "") + (f"_c{CONFIRM}" if CONFIRM else "")
                          + ("_age" if AGE else "") + ("_clk" if CLOCK else "") + ("_mrg" if MERGE else "") + ("_clkn" if CLOCKNODE else "") + (f"_sh{SH}" if SH else "")
                          + (f"_race{RACE:g}z{RZ:g}c{RCAP}" if RACE is not None else "")
                          + ("_cf" + "-".join(map(str, CF)) if CF else "") + ("_dyn" if CF and DYN else "")
-                         + (f"_cset{CSET}" if CSET else "") + (f"_t{TEST}z{MIN_T:g}" if TEST else ""))
+                         + (f"_cset{CSET}" if CSET else "") + (f"_t{TEST}z{MIN_T:g}" if TEST else "") + ("_hc" if HC else "") + ("_whole" if WHOLE else ""))
 
 
 def registries():
     from bpm_envs import BPM_BUILDERS, BPM_HEURISTICS
     from insurer_env import INSURER_BUILDERS, INSURER_HEURISTICS, INSURER_WAIT_HEURISTICS
     from bpic15_env import BPIC15_BUILDERS, BPIC15_HEURISTICS
-    heur = {**BPM_HEURISTICS, **INSURER_HEURISTICS, **BPIC15_HEURISTICS}
+    from pipeline_env import PIPELINE_BUILDERS, PIPELINE_HEURISTICS
+    heur = {**BPM_HEURISTICS, **INSURER_HEURISTICS, **BPIC15_HEURISTICS, **PIPELINE_HEURISTICS}
     if POSTPONE:                    # the base policy may wait where waiting pays
         heur.update(INSURER_WAIT_HEURISTICS)
-    return {**BPM_BUILDERS, **INSURER_BUILDERS, **BPIC15_BUILDERS}, heur
+    return {**BPM_BUILDERS, **INSURER_BUILDERS, **BPIC15_BUILDERS, **PIPELINE_BUILDERS}, heur
 
 
 def _anchors(env, base, days):
@@ -177,7 +192,19 @@ def make_planner(env):
         from insurer_env import insurer_resample_hidden
         assert ENV.startswith(("bpic15", "insurer")), "fair=1: resampling defined for bpic15 and insurer only"
         resample = bpic15_resample_hidden if ENV.startswith("bpic15") else insurer_resample_hidden
-    return RolloutPlanner(base, rollouts=R, component=True, seed=SEED + ROUND, margin=MARGIN,
+    cls = RolloutPlanner
+    if HC:
+        from heldout import is_coupling
+
+        class cls(RolloutPlanner):
+            """The base policy takes the coupling decisions (no lookahead, one class)."""
+            def choose(self, env, tag=()):
+                if any(is_coupling(b) for b in env.pn.pn_actions):
+                    h = self.base(env)
+                    self.last = {"options": 1, "base": h, "scores": None, "reps": [h], "chosen": h}
+                    return h
+                return super().choose(env, tag)
+    return cls(base, rollouts=R, component=not WHOLE, seed=SEED + ROUND, margin=MARGIN,
                           resample=resample, confirm=CONFIRM,
                           test=TEST, min_t=MIN_T, sh_budget=SH, race_eps=RACE, race_z=RZ,
                           race_step=RSTEP, race_min=RMIN, race_cap=RCAP)
@@ -191,6 +218,8 @@ def make_policy(env, init=None):
     from gympn.train import make_parser, make_policy_network
     args = make_parser().parse_args([])
     args.policy_kwargs = {"encoder": "aepn", "encoder_kwargs": {"global_attn": True, "count_aggr": True}}
+    if MAXIN != 32:
+        args.policy_kwargs["encoder_kwargs"]["max_in_features"] = MAXIN
     args.flat_obs, args.global_view = True, 'edges'
     torch.manual_seed(SEED)
     return make_policy_network(args, metadata=env.pn.make_metadata())
@@ -227,6 +256,7 @@ def main():
     else:
         log(f"planner (R={R}, base {'network ' + os.path.basename(BASE) if BASE else 'heuristic'}) "
             f"on {DAYS} training days (round {ROUND}), {WORKERS} workers")
+        assert not (CF and WHOLE), "whole=1 is the whole-net lookahead: not with cf="
         if CF:
             from gympn.policy_iteration import episode_components, collect_component_decisions
             comps = episode_components(make_env, seed=TRAIN_SEED)
@@ -242,6 +272,10 @@ def main():
         torch.save(graphs, fd)
         log(f"{len(graphs)} decisions recorded ({(time.time() - t0) / 60:.0f} min)")
     collect_min = (time.time() - t0) / 60
+    if HC:                              # the heuristic's coupling decisions are not labels
+        n_all = len(graphs)
+        graphs = [g for g in graphs if not g.t_keys.startswith("('al_")]
+        log(f"hc: {n_all - len(graphs)} coupling decisions of the heuristic left out")
     t1 = time.time()
 
     for d in EXTRA:
@@ -250,8 +284,13 @@ def main():
         graphs = graphs + more
     policy = make_policy(env, INIT)
 
+    score = score_policy
+    if HC:
+        from heldout import score_policy_coupled
+        score = lambda e, pol, base, days: score_policy_coupled(e, pol, heur[ENV], base, days)
+
     def evaluate(pol):
-        r = score_policy(make_env(), pol, EVAL_SEED, EVAL_DAYS)
+        r = score(make_env(), pol, EVAL_SEED, EVAL_DAYS)
         return {"eval_norm": float(nrm(np.mean(r), anc["eval"]))}
 
     hist = distill(policy, graphs, epochs=EPOCHS, device="cuda" if GPU and torch.cuda.is_available() else None,
@@ -267,13 +306,13 @@ def main():
     final.eval()
     torch.save(policy, OUTDIR / f"policy_{tag}.pth")
     torch.save(final, OUTDIR / f"policy_{tag}_final.pth")
-    ho_sel = score_policy(make_env(), policy, HELDOUT_SEED, HELDOUT_DAYS)
-    ho_fin = score_policy(make_env(), final, HELDOUT_SEED, HELDOUT_DAYS)
+    ho_sel = score(make_env(), policy, HELDOUT_SEED, HELDOUT_DAYS)
+    ho_fin = score(make_env(), final, HELDOUT_SEED, HELDOUT_DAYS)
     sel = hist["selected_epoch"]
     res = {"env": ENV, "N": N, "days": DAYS, "R": R, "epochs": EPOCHS, "tau": TAU, "seed": SEED,
            "lr": LR, "ema": EMA, "extra": EXTRA, "init": INIT, "base": BASE, "round": ROUND,
            "margin": MARGIN, "fair": FAIR, "confirm": CONFIRM, "age": AGE, "clock": CLOCK, "merge": MERGE, "clocknode": CLOCKNODE, "sh": SH, "race": RACE, "rz": RZ, "rstep": RSTEP,
-           "rmin": RMIN, "rcap": RCAP, "setlab": SETLAB, "cf": CF, "dyn": bool(CF) and DYN, "postpone": "component" if POSTPONE else "0", "renorm": RENORM, "cset": CSET, "test": TEST, "min_t": MIN_T,
+           "rmin": RMIN, "rcap": RCAP, "setlab": SETLAB, "cf": CF, "dyn": bool(CF) and DYN, "postpone": "component" if POSTPONE else "0", "renorm": RENORM, "cset": CSET, "test": TEST, "min_t": MIN_T, "hc": HC, "whole": WHOLE, "maxin": MAXIN,
            "decisions": len(graphs), "history": hist, "selected_epoch": sel,
            "eval_norm_selected": next(e["eval_norm"] for e in hist["evals"] if e["epoch"] == sel),
            "eval_norm_final": hist["evals"][-1]["eval_norm"],
