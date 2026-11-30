@@ -15,8 +15,10 @@
 #   the four regions need a longer limit:
 #     sbatch --export=ALL,ROUNDS=1 -t 48:00:00 --array=50-59 slurm/whole.sbatch
 # The municipalities' collection 0 exists locally (results/pi_bpic15_..._sh32_whole).
-# A task that hits the time limit can be submitted again: a finished collection
-# (decisions.pt) is loaded, so the chain resumes at the training of that round.
+# A task that hits the time limit can be submitted again: a finished round (summary and
+# final network) is kept as it is, and a finished collection (decisions.pt) is loaded,
+# so the chain resumes at the training of that round. Rounds 2 and 3 after round 1:
+#   sbatch --export=ALL,ROUNDS=3 --array=0-9,20-29,40-49 slurm/whole.sbatch
 # Results: results/snellius_rounds/<benchmark>_c<c>/whole_r<r>.{log,json}
 #          (municipalities: results/snellius_bpic15/k<c>/whole_r<r>.{log,json})
 #SBATCH -J gympn-whole
@@ -48,8 +50,12 @@ CS=$([ $C -gt 0 ] && echo _cset$C)
 P=""
 for r in $(seq 1 $ROUNDS); do
     R=$([ $r -gt 1 ] && echo _r$r)
-    OMP_NUM_THREADS=$W python -u scripts/run_pi.py $COMMON round=$r $P > $L/whole_r$r.log 2>&1 || exit 1
     D=results/pi_${ENV}_n${N}_R8_d40_mc${PPD}${R}_fair_mrg_clkn_sh32${CS}_whole
+    if [ -f $D/summary_tau0.25.json ] && [ -f $D/policy_tau0.25_final.pth ]; then
+        echo "round $r done: kept $D"           # a finished round is never trained again
+    else
+        OMP_NUM_THREADS=$W python -u scripts/run_pi.py $COMMON round=$r $P > $L/whole_r$r.log 2>&1 || exit 1
+    fi
     cp $D/summary_tau0.25.json $L/whole_r$r.json
     P="base=$D/policy_tau0.25_final.pth init=$D/policy_tau0.25_final.pth"
 done
