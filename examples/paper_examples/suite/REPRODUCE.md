@@ -27,6 +27,41 @@ critic's attention reads across components (the actor's stays inside its compone
 `*_fv_cm` directories hold runs with the earlier critic, masked like the actor, and
 `critic_mask=1` reproduces them.
 
+## EJOR paper: Net-Factored DCL
+
+The journal paper (Net-Factored DCL against DCL) ran on Snellius (`rome` partition, one
+node per array task). `slurm/setup.sh` builds the environment there and `slurm/env.sh`
+activates it in every job. Every chain is one collection of training days per array task
+(`cset=c`, `seed=c`): the training days of different collections and rounds are disjoint,
+and all arms of one collection label the same days, so that every comparison is paired by
+collection. A task that hits its time limit can be submitted again: a finished collection
+(`decisions.pt`) and a finished round (summary and final network) are kept.
+
+| What | Command | Results |
+|---|---|---|
+| DCL-R and NF-DCL, three rounds, ten collections: insurer with 1 and 2 regions, allocation variant with 1 and 2 regions, slow mismatch | `sbatch --export=ALL,NC=10 --array=0-49 slurm/rounds.sbatch` | `results/snellius_rounds/<benchmark>_c<c>/{plain,cf}_r<r>.{log,json}` (`plain` = DCL-R, `cf` = NF-DCL) |
+| The same, insurer with 4 and 8 regions | `sbatch --array=0-9 slurm/rounds_ins4.sbatch`, `sbatch --array=0-9 slurm/rounds_ins8.sbatch` | `results/snellius_rounds/ins{4,8}_c<c>/` |
+| The same, municipalities (BPIC 2015) | `sbatch --array=0-9 slurm/bpic15_rounds.sbatch` | `results/snellius_bpic15/k<c>/` |
+| DCL (lookahead over the whole net, `run_pi.py whole=1`), first round, every benchmark | `sbatch --export=ALL,ROUNDS=1 --array=0-49,60-69 slurm/whole.sbatch`; four regions: `sbatch --export=ALL,ROUNDS=1 -c 40 -t 72:00:00 --array=50-59 slurm/whole.sbatch` | `.../whole_r1.{log,json}` next to the rounds |
+| DCL, rounds 2 and 3, three smallest benchmarks | `sbatch --export=ALL,ROUNDS=3 --array=0-9,20-29,40-49 slurm/whole.sbatch` | `.../whole_r{2,3}.{log,json}` |
+| Cost of a labeled day, one worker and one thread (Table 2 of the paper, Table 1 of the supplement) | `sbatch --array=0-20 -t 72:00:00 slurm/cost_probe.sbatch`, then `python scripts/cost_probe_summary.py` | `results/cost_probe/<benchmark>_<arm>.{log,json}` |
+| DCL with one network per component (supplement) | `sbatch --export=ALL,N=8 --array=0-9 slurm/percomp.sbatch` (N = 1, 2, 4, 8) | `.../pc_r<r>.{log,json}` |
+| The lookahead and the heuristic on the held-out days | `sbatch slurm/planner_ins4.sbatch`, `sbatch slurm/planner_ins8.sbatch` | `results/planner_heldout_insurer_n{4,8}.jsonl` |
+| PPO and NF-PPO (Appendix B) | `slurm/insurer_rl.sbatch`, `alloc_rl.sbatch`, `slow_rl.sbatch`, `insurer4.sbatch` (task 0), `insurer8_rl.sbatch` | `results/bpm_*` |
+| Exact optima of the insurer and of its allocation variant | `python scripts/insurer_optimum.py`, `python scripts/insurer_alloc_optimum.py` (one worker: memory) | printed |
+
+Every summary (`*.json`) holds the normalized return of the final network on the 100
+held-out days (`heldout_norm_final`) and the collection time (`collect_minutes`).
+`scripts/table_bold.py` renormalizes the insurer to the anchors of the paper and prints
+the tables; `scripts/holm_headline.py` gives the Holm-corrected comparisons. The
+wall-clock times of the collections are not a measure of cost (a collection of 40 days
+on 32 workers runs in two waves, the second with most workers idle); the costs of the
+paper come from `cost_probe.sbatch`. `slurm/equal_budget.sbatch` (one round of NF-DCL
+with its component-days scaled to the cost of DCL) is provided but was not used in the
+paper, which compares at equal cost by rounds instead.
+
+The sections below reproduce the earlier BPM conference experiments (PPO against NF-GAE).
+
 ## Insurer (RQ1): PPO versus NF-GAE
 
 Since 2026-10-29 `run_bpm.py` recomputes the certificate at the current marking by

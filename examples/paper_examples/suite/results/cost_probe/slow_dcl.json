@@ -1,0 +1,7 @@
+{
+ "summary": "results/pi_insurer_slow_n1_R8_d4_mc_ppc_fair_mrg_clkn_sh32_cset90_whole/summary_tau0.25.json",
+ "days": 4,
+ "collect_minutes": 71.26293901999792,
+ "minutes_per_day": 17.81573475499948,
+ "decisions": 309
+}

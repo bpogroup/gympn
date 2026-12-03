@@ -1,0 +1,7 @@
+{
+ "summary": "results/pi_bpic15_n1_R8_d2_mc_fair_mrg_clkn_sh32_cf2-2-2-2_cset90/summary_tau0.25.json",
+ "days": 2,
+ "collect_minutes": 13.620911900202433,
+ "minutes_per_day": 6.8104559501012165,
+ "decisions": 352
+}
