@@ -1,0 +1,144 @@
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[pi-insurer] 17:29:16 anchors random/heuristic: eval 161.40/218.20, held-out 163.12/216.44
+[pi-insurer] 17:29:16 planner (R=8, base heuristic) on 40 training days (round 1), 40 workers
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[pi-insurer] 16:35:24 collected episode 1/40: 280 decisions, return 225.0, 214 changed
+[pi-insurer] 16:36:32 collected episode 2/40: 264 decisions, return 216.0, 189 changed
+[pi-insurer] 19:28:15 collected episode 3/40: 279 decisions, return 217.0, 208 changed
+[pi-insurer] 19:28:15 collected episode 4/40: 271 decisions, return 212.0, 198 changed
+[pi-insurer] 19:28:16 collected episode 5/40: 276 decisions, return 223.0, 210 changed
+[pi-insurer] 19:28:16 collected episode 6/40: 267 decisions, return 217.0, 188 changed
+[pi-insurer] 19:28:17 collected episode 7/40: 282 decisions, return 228.0, 202 changed
+[pi-insurer] 19:28:17 collected episode 8/40: 269 decisions, return 216.0, 193 changed
+[pi-insurer] 19:28:18 collected episode 9/40: 274 decisions, return 225.0, 199 changed
+[pi-insurer] 19:28:18 collected episode 10/40: 269 decisions, return 217.0, 201 changed
+[pi-insurer] 19:28:19 collected episode 11/40: 276 decisions, return 231.0, 201 changed
+[pi-insurer] 19:28:19 collected episode 12/40: 270 decisions, return 220.0, 198 changed
+[pi-insurer] 19:28:20 collected episode 13/40: 276 decisions, return 222.0, 210 changed
+[pi-insurer] 19:28:20 collected episode 14/40: 270 decisions, return 214.0, 201 changed
+[pi-insurer] 19:28:21 collected episode 15/40: 273 decisions, return 220.0, 206 changed
+[pi-insurer] 19:28:21 collected episode 16/40: 269 decisions, return 214.0, 198 changed
+[pi-insurer] 19:28:21 collected episode 17/40: 281 decisions, return 225.0, 207 changed
+[pi-insurer] 19:28:22 collected episode 18/40: 274 decisions, return 214.0, 209 changed
+[pi-insurer] 19:28:22 collected episode 19/40: 273 decisions, return 222.0, 211 changed
+[pi-insurer] 19:28:23 collected episode 20/40: 272 decisions, return 225.0, 194 changed
+[pi-insurer] 19:28:23 collected episode 21/40: 276 decisions, return 223.0, 202 changed
+[pi-insurer] 19:28:24 collected episode 22/40: 272 decisions, return 213.0, 199 changed
+[pi-insurer] 19:28:24 collected episode 23/40: 270 decisions, return 210.0, 192 changed
+[pi-insurer] 19:28:25 collected episode 24/40: 271 decisions, return 221.0, 199 changed
+[pi-insurer] 19:28:25 collected episode 25/40: 270 decisions, return 216.0, 204 changed
+[pi-insurer] 19:28:26 collected episode 26/40: 274 decisions, return 224.0, 206 changed
+[pi-insurer] 19:28:26 collected episode 27/40: 269 decisions, return 222.0, 196 changed
+[pi-insurer] 19:28:26 collected episode 28/40: 273 decisions, return 214.0, 203 changed
+[pi-insurer] 19:28:27 collected episode 29/40: 270 decisions, return 220.0, 199 changed
+[pi-insurer] 19:28:28 collected episode 30/40: 278 decisions, return 220.0, 202 changed
+[pi-insurer] 19:28:28 collected episode 31/40: 278 decisions, return 217.0, 208 changed
+[pi-insurer] 19:28:28 collected episode 32/40: 273 decisions, return 226.0, 198 changed
+[pi-insurer] 19:28:29 collected episode 33/40: 276 decisions, return 221.0, 207 changed
+[pi-insurer] 19:28:29 collected episode 34/40: 267 decisions, return 222.0, 198 changed
+[pi-insurer] 19:28:30 collected episode 35/40: 280 decisions, return 222.0, 210 changed
+[pi-insurer] 19:28:30 collected episode 36/40: 287 decisions, return 232.0, 212 changed
+[pi-insurer] 19:28:31 collected episode 37/40: 277 decisions, return 226.0, 216 changed
+[pi-insurer] 19:28:32 collected episode 38/40: 283 decisions, return 223.0, 206 changed
+[pi-insurer] 19:28:32 collected episode 39/40: 285 decisions, return 229.0, 205 changed
+[pi-insurer] 19:28:32 collected episode 40/40: 277 decisions, return 226.0, 204 changed
+[pi-insurer] 19:28:41 10971 decisions recorded (1559 min)
+/gpfs/home5/rlobianco/gympn/gympn/policy_iteration.py:997: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  losses.append(float(loss))
+[pi-insurer] 19:30:25 epoch 1: loss 2.875 | eval_norm 1.115
+[pi-insurer] 19:32:11 epoch 2: loss 2.830 | eval_norm 1.097
+[pi-insurer] 19:33:57 epoch 3: loss 2.818 | eval_norm 1.139
+[pi-insurer] 19:35:44 epoch 4: loss 2.811 | eval_norm 1.072
+[pi-insurer] 19:37:30 epoch 5: loss 2.806 | eval_norm 1.093
+[pi-insurer] 19:39:16 epoch 6: loss 2.804 | eval_norm 1.149
+[pi-insurer] 19:41:03 epoch 7: loss 2.803 | eval_norm 1.130
+[pi-insurer] 19:42:50 epoch 8: loss 2.802 | eval_norm 1.149
+[pi-insurer] 19:44:37 epoch 9: loss 2.800 | eval_norm 1.129
+[pi-insurer] 19:46:23 epoch 10: loss 2.800 | eval_norm 1.158
+[pi-insurer] 19:48:10 epoch 11: loss 2.800 | eval_norm 1.108
+[pi-insurer] 19:49:56 epoch 12: loss 2.798 | eval_norm 1.098
+[pi-insurer] 19:51:43 epoch 13: loss 2.796 | eval_norm 1.126
+[pi-insurer] 19:53:30 epoch 14: loss 2.796 | eval_norm 1.134
+[pi-insurer] 19:55:16 epoch 15: loss 2.796 | eval_norm 1.146
+[pi-insurer] 20:00:39 tau=0.25: selected epoch 10 (eval days 1.158, selected on them) -> held-out 1.154; final epoch: eval 1.146, held-out 1.134 (random 0, heuristic 1 on the same days)

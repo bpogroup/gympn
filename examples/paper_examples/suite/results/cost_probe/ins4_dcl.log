@@ -1,0 +1,10 @@
+/gpfs/home5/rlobianco/gympn/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[pi-insurer] 17:29:14 anchors random/heuristic: eval 161.40/218.20, held-out 163.12/216.44
+[pi-insurer] 17:29:14 planner (R=8, base heuristic) on 2 training days (round 1), 1 workers
+[pi-insurer] 14:31:31 557 decisions recorded (2702 min)
+/gpfs/home5/rlobianco/gympn/gympn/policy_iteration.py:997: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  losses.append(float(loss))
+[pi-insurer] 14:32:11 epoch 1: loss 2.928 | eval_norm 0.298
+[pi-insurer] 14:38:11 tau=0.25: selected epoch 1 (eval days 0.298, selected on them) -> held-out 0.242; final epoch: eval 0.298, held-out 0.242 (random 0, heuristic 1 on the same days)
