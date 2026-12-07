@@ -89,10 +89,10 @@ ROWS = {
         "DCL": pi("pi_insurer_slow_n1_R8_d40_mc_ppc_fair_mrg_clkn_sh32"), "NF-DCL": pi("pi_insurer_slow_n1_R8_d40_mc_ppc_fair_mrg_clkn_sh32_cf*_dyn")},
     "Municipalities": {
         "PPO": bpm("bpm_bpic15_n1_ep40*clkn_mrg_abfull", "ppo"), "NF-PPO": bpm("bpm_bpic15_n1_ep40*clkn_mrg_abfull", "nfgae"),
-        "Agents": bpm("bpm_bpic15_n1_ep40*clkn_mrg_abfull", "agents"), "Lookahead": 1.405,
+        "Agents": bpm("bpm_bpic15_n1_ep40*clkn_mrg_abfull", "agents"), "Lookahead": float(renorm(1.405)),
         "DCL": np.array(ROUNDS["1"]["dcl_final"]), "NF-DCL": np.array(ROUNDS["1"]["nfdcl_final"])},
-    "Municipalities, round 2": {"Lookahead": 1.405, "DCL": np.array(ROUNDS["2"]["dcl_final"]), "NF-DCL": np.array(ROUNDS["2"]["nfdcl_final"])},
-    "Municipalities, round 3": {"Lookahead": 1.405, "DCL": np.array(ROUNDS["3"]["dcl_final"]), "NF-DCL": np.array(ROUNDS["3"]["nfdcl_final"])},
+    "Municipalities, round 2": {"Lookahead": float(renorm(1.405)), "DCL": np.array(ROUNDS["2"]["dcl_final"]), "NF-DCL": np.array(ROUNDS["2"]["nfdcl_final"])},
+    "Municipalities, round 3": {"Lookahead": float(renorm(1.405)), "DCL": np.array(ROUNDS["3"]["dcl_final"]), "NF-DCL": np.array(ROUNDS["3"]["nfdcl_final"])},
 }
 
 # Table 5 (rounds): per row, the lookahead and the final networks of DCL and NF-DCL after
@@ -106,7 +106,7 @@ for tag, name in [("ins1", "Insurer, 1 region"), ("ins2", "Insurer, 2 regions"),
         for r, d in SR["benchmarks"][tag].items():
             row[f"DCL, round {r}"] = np.array(d["dcl_final"]); row[f"NF-DCL, round {r}"] = np.array(d["nfdcl_final"])
         ROWS[f"Rounds: {name}"] = row
-ROWS["Rounds: Municipalities"] = {"Lookahead": 1.405, **{f"{m}, round {r}": np.array(ROUNDS[r][k]) for r in "123" for m, k in [("DCL", "dcl_final"), ("NF-DCL", "nfdcl_final")]}}
+ROWS["Rounds: Municipalities"] = {"Lookahead": float(renorm(1.405)), **{f"{m}, round {r}": np.array(ROUNDS[r][k]) for r in "123" for m, k in [("DCL", "dcl_final"), ("NF-DCL", "nfdcl_final")]}}
 
 # Table 3 reports DCL and NF-DCL after the last round where rounds were run (the insurer and
 # its variants: one seed on each of three further collections; the municipalities: ten

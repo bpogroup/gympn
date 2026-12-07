@@ -4,6 +4,11 @@
   "random": 39.25,
   "heuristic": 55.3
  },
+ "anchors_of_values": {
+  "random": 38.73,
+  "heuristic": 55.3,
+  "note": "the scores below are on these anchors (those of the model-free runs), not on anchors_of_runs"
+ },
  "rounds": {
   "1": {
    "dcl_final": [
