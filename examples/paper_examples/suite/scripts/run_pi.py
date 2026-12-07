@@ -51,7 +51,9 @@ trains on the survivor set (set_class_nll) instead of the single choice;
 renorm=1: the loss renormalizes the class probabilities within the deciding
 component (distill(renorm=True)); in round 1 it trains on the collection of the
 run without it (same directory, files tagged _rn), from round 2 on it has its
-own directory (suffix _rn), since its labels come from its own network; cset=k: an independent collection, training
+own directory (suffix _rn), since its labels come from its own network; every=k: only every k-th decision of a
+day is labeled and the base policy takes the others (suffix _ev<k>; to time a
+lookahead that is too expensive for whole days); cset=k: an independent collection, training
 days offset by 10 000 k (suffix _cset<k>); maxin=w: the widest node-feature
 vector the network accepts (default 32; the insurer has 6 N, so maxin=48 at N=8);
 cf=n0,n1,...: component-factored collection (policy_iteration
@@ -136,6 +138,7 @@ CSET = int(opts.get("cset", 0))
 TEST, MIN_T = int(opts.get("test", 0)), float(opts.get("min_t", 2.0))
 HC = opts.get("hc", "0") == "1"
 WHOLE = opts.get("whole", "0") == "1"
+EVERY = int(opts.get("every", 1))    # label every k-th decision only (cost probe of an expensive lookahead)
 MAXIN = int(opts.get("maxin", 32))   # widest node-feature vector the network accepts (insurer: 6 N, so maxin=48 at N=8)
 LENGTH, TRAIN_SEED = 20, 2_000_000 + 100_000 * (ROUND - 1) + 10_000 * CSET
 OUTDIR = SUITE / "results" / (f"pi_{ENV}_n{N}_R{R}_d{DAYS}_mc" + ("_ppc" if POSTPONE else "") + (f"_r{ROUND}" if ROUND > 1 else "")
@@ -144,7 +147,7 @@ OUTDIR = SUITE / "results" / (f"pi_{ENV}_n{N}_R{R}_d{DAYS}_mc" + ("_ppc" if POST
                          + (f"_race{RACE:g}z{RZ:g}c{RCAP}" if RACE is not None else "")
                          + ("_cf" + "-".join(map(str, CF)) if CF else "") + ("_dyn" if CF and DYN else "")
                          + (f"_cset{CSET}" if CSET else "") + (f"_t{TEST}z{MIN_T:g}" if TEST else "") + ("_hc" if HC else "") + ("_whole" if WHOLE else "")
-                         + ("_rn" if RENORM and ROUND > 1 else ""))   # later rounds of the local loss collect with their own network
+                         + ("_rn" if RENORM and ROUND > 1 else "") + (f"_ev{EVERY}" if EVERY > 1 else ""))   # later rounds of the local loss collect with their own network
 
 
 def registries():
@@ -260,6 +263,7 @@ def main():
         log(f"planner (R={R}, base {'network ' + os.path.basename(BASE) if BASE else 'heuristic'}) "
             f"on {DAYS} training days (round {ROUND}), {WORKERS} workers")
         assert not (CF and WHOLE), "whole=1 is the whole-net lookahead: not with cf="
+        assert not (CF and EVERY > 1), "every= samples the decisions of whole days: not with cf="
         if CF:
             from gympn.policy_iteration import episode_components, collect_component_decisions
             comps = episode_components(make_env, seed=TRAIN_SEED)
@@ -271,7 +275,7 @@ def main():
                                                  dynamic=DYN)
         else:
             graphs = collect_decisions(make_env, make_planner, [TRAIN_SEED + d for d in range(DAYS)],
-                                       workers=WORKERS, log=log)
+                                       workers=WORKERS, log=log, every=EVERY)
         torch.save(graphs, fd)
         log(f"{len(graphs)} decisions recorded ({(time.time() - t0) / 60:.0f} min)")
     collect_min = (time.time() - t0) / 60
@@ -315,7 +319,7 @@ def main():
     res = {"env": ENV, "N": N, "days": DAYS, "R": R, "epochs": EPOCHS, "tau": TAU, "seed": SEED,
            "lr": LR, "ema": EMA, "extra": EXTRA, "init": INIT, "base": BASE, "round": ROUND,
            "margin": MARGIN, "fair": FAIR, "confirm": CONFIRM, "age": AGE, "clock": CLOCK, "merge": MERGE, "clocknode": CLOCKNODE, "sh": SH, "race": RACE, "rz": RZ, "rstep": RSTEP,
-           "rmin": RMIN, "rcap": RCAP, "setlab": SETLAB, "cf": CF, "dyn": bool(CF) and DYN, "postpone": "component" if POSTPONE else "0", "renorm": RENORM, "cset": CSET, "test": TEST, "min_t": MIN_T, "hc": HC, "whole": WHOLE, "maxin": MAXIN,
+           "rmin": RMIN, "rcap": RCAP, "setlab": SETLAB, "cf": CF, "dyn": bool(CF) and DYN, "postpone": "component" if POSTPONE else "0", "renorm": RENORM, "cset": CSET, "test": TEST, "min_t": MIN_T, "hc": HC, "whole": WHOLE, "maxin": MAXIN, "every": EVERY,
            "decisions": len(graphs), "history": hist, "selected_epoch": sel,
            "eval_norm_selected": next(e["eval_norm"] for e in hist["evals"] if e["epoch"] == sel),
            "eval_norm_final": hist["evals"][-1]["eval_norm"],

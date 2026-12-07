@@ -2,6 +2,8 @@
 day of DCL and DCL-R and per day of component-days of NF-DCL, one worker with one thread,
 and the ratios. Also the duration of every collected day from the log (one worker, so the
 days run one after the other), to show whether a day is ever an outlier.
+With eight regions (slurm/cost_probe8.sbatch), the day of DCL is estimated from a sample of
+its decisions ("every" in the json: the time of the sample times that number).
 usage: python scripts/cost_probe_summary.py
 """
 import json
@@ -10,6 +12,7 @@ from pathlib import Path
 
 L = Path(__file__).resolve().parents[1] / "results" / "cost_probe"
 BENCH = [("ins1", "Insurer, 1 region"), ("ins2", "Insurer, 2 regions"), ("ins4", "Insurer, 4 regions"),
+         ("ins8", "Insurer, 8 regions"),   # slurm/cost_probe8.sbatch: DCL from every tenth decision of one day
          ("alloc1", "Allocation, 1 region"), ("alloc2", "Allocation, 2 regions"),
          ("slow", "Slow mismatch"), ("bpic15", "Municipalities")]
 ARMS = [("dcl", "DCL"), ("dclr", "DCL-R"), ("nfdcl", "NF-DCL")]

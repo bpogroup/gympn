@@ -619,13 +619,17 @@ def soft_targets(graphs, tau: float = 0.0):
 
 
 def collect_decisions(make_env: Callable, planner_fn: Callable, seeds: Sequence[int], workers: int = 1,
-                      log: Optional[Callable] = None) -> List:
+                      log: Optional[Callable] = None, every: int = 1) -> List:
     """Play the planner on one episode per seed (Python and NumPy random
     reseeded, then env.reset(), like the evaluation) and record every decision
     as the observation graph with t_mask_a / t_mask_p, the class of the
     planner's choice. make_env() and planner_fn(env) must be picklable
-    (module-level functions) when workers > 1. Returns graphs, in seed order."""
-    tasks = [(make_env, planner_fn, int(s)) for s in seeds]
+    (module-level functions) when workers > 1. Returns graphs, in seed order.
+    every=k > 1 labels every k-th decision of an episode only and lets the base
+    policy take the others without a lookahead: a sample of the decisions of a
+    day spread over the whole day, to time a lookahead that is too expensive to
+    run on every decision (the cost of a day is about k times that of the sample)."""
+    tasks = [(make_env, planner_fn, int(s), None, False, int(every)) for s in seeds]
     if workers <= 1:
         out = [_collect_one(t) for t in tasks]
     else:
@@ -664,6 +668,7 @@ def _collect_one(task):
             setattr(env.frozen_pn, k, getattr(env.pn, k, None))
         env.pn.sim_only = env.frozen_pn.sim_only = members
     dynamic = len(task) > 4 and task[4]
+    every = task[5] if len(task) > 5 else 1
     random.seed(seed); np.random.seed(seed % 2 ** 32)
     obs = env.reset()
     graphs, total, changed = [], 0.0, 0
@@ -692,9 +697,12 @@ def _collect_one(task):
                         branches.append((e, o, br + (i,)))
                 break
             B = env.pn.pn_actions
-            a = planner.choose(env, tag=(seed, step) if not br else (seed, br, step))
-            changed += a != planner.last["base"]
-            graphs.append(_record(obs['graph'], B, a, planner.last))
+            if every > 1 and step % every:      # not sampled: the base policy decides, unlabeled
+                a = planner.base(env)
+            else:
+                a = planner.choose(env, tag=(seed, step) if not br else (seed, br, step))
+                changed += a != planner.last["base"]
+                graphs.append(_record(obs['graph'], B, a, planner.last))
             obs, r, done, _, _ = env.step(a)
             total += r
             step += 1
