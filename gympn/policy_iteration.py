@@ -31,8 +31,10 @@ from __future__ import annotations
 import copy
 import hashlib
 import math
+import os
 import pickle
 import random
+import time
 from typing import Callable, List, Optional, Sequence
 
 import numpy as np
@@ -207,6 +209,31 @@ class RolloutPlanner:
         self.steps = [0, 0]           # rollout steps simulated, and saved by coalescing
         self._only = None             # member transitions of the rollouts' component (restrict)
         self.last = None            # details of the last decision (options, scores, chosen)
+        self.rollout_workers = 0      # > 0: the rollouts of a decision on a pool of processes (use_rollout_pool)
+        self._rw_fns, self._rw_pool = None, None
+        self._digest = False          # fingerprints as 16-byte digests (rollout pool: small to send)
+
+    def use_rollout_pool(self, make_env, planner_fn, workers):
+        """Play the rollouts of every decision on `workers` processes, for a
+        lookahead too expensive for one core (a decision of the whole-net
+        lookahead on a large net). Each process builds its own environment
+        (make_env()) and planner (planner_fn(env)), both picklable module-level
+        functions, and receives the decision as the snapshot of the state; a
+        rollout is seeded by (seed, tag, rollout index) and starts from the
+        snapshot, so the returns are those of the sequential rollouts. For a
+        base policy played sequentially (a heuristic); the lockstep rollouts
+        of a network base policy do not use the pool."""
+        self.rollout_workers, self._rw_fns = int(workers), (make_env, planner_fn)
+
+    def close(self):
+        if self._rw_pool is not None:
+            self._rw_pool.terminate()
+            self._rw_pool.join()
+            self._rw_pool = None
+
+    def _fp(self, env):
+        fp = env.pn.state_fingerprint()
+        return hashlib.blake2b(repr(fp).encode(), digest_size=16).digest() if self._digest else fp
 
     def _comp(self, pn, b, part):
         return b[2].comp if _is_postpone(b) else part.get(b[2]._id)
@@ -231,7 +258,7 @@ class RolloutPlanner:
             if done or not env.pn.pn_actions:
                 return total
             if record is not None or lookup is not None:
-                fp = env.pn.state_fingerprint()
+                fp = self._fp(env)
                 if record is not None:
                     record.setdefault(fp, (total, self._k))
                 elif fp in lookup:
@@ -367,6 +394,8 @@ class RolloutPlanner:
         try:
             if self.lockstep and getattr(self.base, 'policy', None) is not None:
                 return self._scores_lockstep(env, snap, reps, scored, tag, ref=h_rep)
+            if self.rollout_workers > 0 and self._rw_fns is not None:
+                return self._returns_pool(snap, reps, tag, h_rep, prev_only)
             env.pn.sim_only = self._only if self._only is not None else prev_only
             env.pn.stream_isolated = False      # the snapshot restores the random state afterwards
             env.set_state(snap)
@@ -396,6 +425,40 @@ class RolloutPlanner:
             pn.sim_only = prev_only
             pn.stream_isolated = True
             env.set_state(snap)       # back to the decision, with the episode's own random state
+
+    def _returns_pool(self, snap, reps, tag, h_rep, prev_only):
+        """_returns on the rollout pool: one task per (option, rollout). With
+        coalescing, the rollouts of the base choice are played first and their
+        visited states sent along with the rollouts of the other options."""
+        if self._rw_pool is None:
+            import multiprocessing as mp
+            self._rw_pool = mp.get_context("spawn").Pool(self.rollout_workers, initializer=_rollout_init,
+                                                         initargs=self._rw_fns)
+        # (the log of fired bindings, "run", is only appended to: left out, it holds the net's functions)
+        blob = pickle.dumps({**snap, "run": []}, protocol=pickle.HIGHEST_PROTOCOL)
+        R, coal = self.rollouts, self._coalescing()
+        g, refs = {}, {}
+
+        def run(pairs, record):
+            k = max(1, min(len(pairs), 2 * self.rollout_workers))
+            chunks = [pairs[i::k] for i in range(k)]
+            args = [(blob, h_rep, prev_only, tag, ch, record,
+                     {j: refs[j] for j in {j for _, j in ch} if j in refs} if not record and coal else None)
+                    for ch in chunks]
+            for out, rec, steps in self._rw_pool.imap_unordered(_rollout_chunk, args):
+                g.update(out)
+                refs.update(rec)
+                self.steps[0] += steps[0]
+                self.steps[1] += steps[1]
+
+        others = [(o, j) for o in reps if o != h_rep for j in range(R)]
+        if coal:
+            run([(h_rep, j) for j in range(R)], True)
+            if others:
+                run(others, False)
+        else:
+            run([(h_rep, j) for j in range(R)] + others, False)
+        return np.array([[g[o, j] for j in range(R)] for o in reps])
 
     def option_values(self, env, tag=(), anchor=None):
         """Mean rollout return of every option (class of equivalent bindings)
@@ -618,8 +681,54 @@ def soft_targets(graphs, tau: float = 0.0):
     return graphs
 
 
+_RW = {}
+
+
+def _rollout_init(make_env, planner_fn):
+    """A process of the rollout pool: its own environment and planner."""
+    torch.set_num_threads(1)
+    env = make_env()
+    env.reset()
+    pl = planner_fn(env)
+    pl.rollout_workers, pl._digest = 0, True
+    _RW['env'], _RW['pl'] = env, pl
+
+
+def _rollout_chunk(args):
+    """Rollouts (option, rollout index) of one decision, as RolloutPlanner._returns
+    plays them: {(o, j): return}, the visited states of the recorded rollouts
+    ({j: digest -> (remaining return, remaining steps)}), and the steps simulated and saved."""
+    blob, h_rep, prev_only, tag, pairs, record, refs = args
+    env, pl = _RW['env'], _RW['pl']
+    snap = pickle.loads(blob)
+    env.pn.sim_only = prev_only
+    env.pn.stream_isolated = False
+    env.set_state(snap)
+    B, _, reps, _, scored = pl._prepare(env, anchor=h_rep)
+    B = list(B)
+    env.pn.sim_only = pl._only if pl._only is not None else prev_only
+    env.set_state(snap)
+    first = pl._first_actions(env, B, reps)
+    s0 = list(pl.steps)
+    out, rec = {}, {}
+    for o, j in pairs:
+        env.set_state(snap)
+        sd = _seed(pl.seed, tag, j)
+        random.seed(sd); np.random.seed(sd)
+        a = pl._redraw(env, first[o])
+        if pl.keyed:
+            env.pn.stream_seed = sd
+        if record:
+            r = {}
+            out[o, j] = pl._play_out(env, a, scored, record=r)
+            rec[j] = pl._remaining(r, out[o, j], pl._k)
+        else:
+            out[o, j] = pl._play_out(env, a, scored, lookup=refs.get(j) if refs else None)
+    return out, rec, (pl.steps[0] - s0[0], pl.steps[1] - s0[1])
+
+
 def collect_decisions(make_env: Callable, planner_fn: Callable, seeds: Sequence[int], workers: int = 1,
-                      log: Optional[Callable] = None, every: int = 1) -> List:
+                      log: Optional[Callable] = None, every: int = 1, day_dir=None) -> List:
     """Play the planner on one episode per seed (Python and NumPy random
     reseeded, then env.reset(), like the evaluation) and record every decision
     as the observation graph with t_mask_a / t_mask_p, the class of the
@@ -628,9 +737,29 @@ def collect_decisions(make_env: Callable, planner_fn: Callable, seeds: Sequence[
     every=k > 1 labels every k-th decision of an episode only and lets the base
     policy take the others without a lookahead: a sample of the decisions of a
     day spread over the whole day, to time a lookahead that is too expensive to
-    run on every decision (the cost of a day is about k times that of the sample)."""
+    run on every decision (the cost of a day is about k times that of the sample).
+    day_dir: a directory in which every finished episode is saved (day_<seed>.pt)
+    and from which a finished one is loaded, so that a collection can be
+    interrupted, or split over several calls with disjoint seeds (one worker)."""
     tasks = [(make_env, planner_fn, int(s), None, False, int(every)) for s in seeds]
-    if workers <= 1:
+    if day_dir is not None:
+        assert workers <= 1, "day_dir: one episode at a time (workers=1)"
+        os.makedirs(day_dir, exist_ok=True)
+        out = []
+        for t in tasks:
+            f = os.path.join(day_dir, f"day_{t[2]}.pt")
+            if os.path.exists(f):
+                res = torch.load(f, weights_only=False)
+            else:
+                t0 = time.time()
+                res = _collect_one(t)
+                torch.save(res, f + ".tmp")
+                os.replace(f + ".tmp", f)
+                if log:
+                    log(f"collected episode of seed {t[2]}: {len(res[0])} decisions, return {res[1]:.1f}, "
+                        f"{res[2]} changed, {(time.time() - t0) / 60:.0f} min")
+            out.append(res)
+    elif workers <= 1:
         out = [_collect_one(t) for t in tasks]
     else:
         import multiprocessing as mp
@@ -673,9 +802,11 @@ def _collect_one(task):
     obs = env.reset()
     graphs, total, changed = [], 0.0, 0
     branches = [(env, obs, ())]
+    planners = []
     while branches:                     # dynamic: one branch per component the marking certificate splits off
         env, obs, br = branches.pop(0)
         planner = planner_fn(env)
+        planners.append(planner)
         step = 0
         while env.pn.pn_actions:
             subs = _marking_split(env) if dynamic else []
@@ -708,6 +839,9 @@ def _collect_one(task):
             step += 1
             if done:
                 break
+    for pl in planners:
+        if hasattr(pl, 'close'):
+            pl.close()
     return graphs, total, changed
 
 

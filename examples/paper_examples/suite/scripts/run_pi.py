@@ -53,7 +53,12 @@ component (distill(renorm=True)); in round 1 it trains on the collection of the
 run without it (same directory, files tagged _rn), from round 2 on it has its
 own directory (suffix _rn), since its labels come from its own network; every=k: only every k-th decision of a
 day is labeled and the base policy takes the others (suffix _ev<k>; to time a
-lookahead that is too expensive for whole days); cset=k: an independent collection, training
+lookahead that is too expensive for whole days); rw=n: the rollouts of every decision
+on n processes, one day at a time, every finished day saved (days/day_<seed>.pt
+in the result directory) and loaded if present, for a lookahead too expensive
+for one core per day; part=i/n: collect days i, i+n, ... only and stop (several
+jobs share a collection; a last run without part= loads the days and trains);
+both leave the labels and the directory name unchanged; cset=k: an independent collection, training
 days offset by 10 000 k (suffix _cset<k>); maxin=w: the widest node-feature
 vector the network accepts (default 32; the insurer has 6 N, so maxin=48 at N=8);
 cf=n0,n1,...: component-factored collection (policy_iteration
@@ -139,6 +144,8 @@ TEST, MIN_T = int(opts.get("test", 0)), float(opts.get("min_t", 2.0))
 HC = opts.get("hc", "0") == "1"
 WHOLE = opts.get("whole", "0") == "1"
 EVERY = int(opts.get("every", 1))    # label every k-th decision only (cost probe of an expensive lookahead)
+RW = int(opts.get("rw", 0))          # the rollouts of a decision on rw processes (one day at a time, days saved one by one)
+PART = tuple(int(x) for x in opts["part"].split("/")) if "part" in opts else None   # i/n: collect days i, i+n, ... and stop
 MAXIN = int(opts.get("maxin", 32))   # widest node-feature vector the network accepts (insurer: 6 N, so maxin=48 at N=8)
 LENGTH, TRAIN_SEED = 20, 2_000_000 + 100_000 * (ROUND - 1) + 10_000 * CSET
 OUTDIR = SUITE / "results" / (f"pi_{ENV}_n{N}_R{R}_d{DAYS}_mc" + ("_ppc" if POSTPONE else "") + (f"_r{ROUND}" if ROUND > 1 else "")
@@ -210,10 +217,13 @@ def make_planner(env):
                     self.last = {"options": 1, "base": h, "scores": None, "reps": [h], "chosen": h}
                     return h
                 return super().choose(env, tag)
-    return cls(base, rollouts=R, component=not WHOLE, seed=SEED + ROUND, margin=MARGIN,
+    pl = cls(base, rollouts=R, component=not WHOLE, seed=SEED + ROUND, margin=MARGIN,
                           resample=resample, confirm=CONFIRM,
                           test=TEST, min_t=MIN_T, sh_budget=SH, race_eps=RACE, race_z=RZ,
                           race_step=RSTEP, race_min=RMIN, race_cap=RCAP)
+    if RW > 0:      # (the processes of the pool build their planner here too, and switch their own pool off)
+        pl.use_rollout_pool(make_env, make_planner, RW)
+    return pl
 
 
 def make_policy(env, init=None):
@@ -274,8 +284,20 @@ def main():
             graphs = collect_component_decisions(make_env, make_planner, tasks, workers=WORKERS, log=log,
                                                  dynamic=DYN)
         else:
-            graphs = collect_decisions(make_env, make_planner, [TRAIN_SEED + d for d in range(DAYS)],
-                                       workers=WORKERS, log=log, every=EVERY)
+            seeds = [TRAIN_SEED + d for d in range(DAYS)]
+            if RW > 0 or PART:
+                assert BASE is None, "rw= and part=: for a heuristic base policy (sequential rollouts)"
+                dd = OUTDIR / "days"
+                if PART:
+                    collect_decisions(make_env, make_planner, seeds[PART[0]::PART[1]], workers=1, log=log,
+                                      every=EVERY, day_dir=dd)
+                    left = [x for x in seeds if not (dd / f"day_{x}.pt").exists()]
+                    log(f"part {PART[0]}/{PART[1]} collected; {len(left)} of {DAYS} days missing"
+                        + ("" if left else ": run again without part= to train"))
+                    return
+                graphs = collect_decisions(make_env, make_planner, seeds, workers=1, log=log, every=EVERY, day_dir=dd)
+            else:
+                graphs = collect_decisions(make_env, make_planner, seeds, workers=WORKERS, log=log, every=EVERY)
         torch.save(graphs, fd)
         log(f"{len(graphs)} decisions recorded ({(time.time() - t0) / 60:.0f} min)")
     collect_min = (time.time() - t0) / 60
