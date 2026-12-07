@@ -49,7 +49,9 @@ dropped once rz standard errors behind the leader, stop when no survivor can
 beat the leader by more than eps (or at rcap rollouts per option); setlab=1
 trains on the survivor set (set_class_nll) instead of the single choice;
 renorm=1: the loss renormalizes the class probabilities within the deciding
-component (distill(renorm=True)); cset=k: an independent collection, training
+component (distill(renorm=True)); in round 1 it trains on the collection of the
+run without it (same directory, files tagged _rn), from round 2 on it has its
+own directory (suffix _rn), since its labels come from its own network; cset=k: an independent collection, training
 days offset by 10 000 k (suffix _cset<k>); maxin=w: the widest node-feature
 vector the network accepts (default 32; the insurer has 6 N, so maxin=48 at N=8);
 cf=n0,n1,...: component-factored collection (policy_iteration
@@ -141,7 +143,8 @@ OUTDIR = SUITE / "results" / (f"pi_{ENV}_n{N}_R{R}_d{DAYS}_mc" + ("_ppc" if POST
                          + ("_age" if AGE else "") + ("_clk" if CLOCK else "") + ("_mrg" if MERGE else "") + ("_clkn" if CLOCKNODE else "") + (f"_sh{SH}" if SH else "")
                          + (f"_race{RACE:g}z{RZ:g}c{RCAP}" if RACE is not None else "")
                          + ("_cf" + "-".join(map(str, CF)) if CF else "") + ("_dyn" if CF and DYN else "")
-                         + (f"_cset{CSET}" if CSET else "") + (f"_t{TEST}z{MIN_T:g}" if TEST else "") + ("_hc" if HC else "") + ("_whole" if WHOLE else ""))
+                         + (f"_cset{CSET}" if CSET else "") + (f"_t{TEST}z{MIN_T:g}" if TEST else "") + ("_hc" if HC else "") + ("_whole" if WHOLE else "")
+                         + ("_rn" if RENORM and ROUND > 1 else ""))   # later rounds of the local loss collect with their own network
 
 
 def registries():
